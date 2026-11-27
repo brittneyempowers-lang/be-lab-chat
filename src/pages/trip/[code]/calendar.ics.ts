@@ -12,10 +12,10 @@ export const GET: APIRoute = ({ params }) => {
   const ev: string[] = [];
   for (const f of t.flights) {
     ev.push(
-      "BEGIN:VEVENT", `UID:${t.code}-${f.id}@cesora-trip`, `DTSTAMP:${now}`, `DTSTART:${stamp(f.depart)}`, `DTEND:${stamp(f.arrive)}`,
+      "BEGIN:VEVENT", `UID:${t.code}-${f.id}@sozora-trip`, `DTSTAMP:${now}`, `DTSTART:${stamp(f.depart)}`, `DTEND:${stamp(f.arrive)}`,
       `SUMMARY:${text(`✈ ${f.number} ${f.from.code} → ${f.to.code}`)}`,
       `LOCATION:${text(f.from.name)}`,
-      `DESCRIPTION:${text(`${f.airline} ${f.number}\nConfirmation: ${f.confirmation}${f.seat ? `\nSeat: ${f.seat}` : ""}\nLive gate and times: open your Cesora trip link.`)}`,
+      `DESCRIPTION:${text(`${f.airline} ${f.number}\nConfirmation: ${f.confirmation}${f.seat ? `\nSeat: ${f.seat}` : ""}\nLive gate and times: open your SOZORA trip link.`)}`,
       "BEGIN:VALARM", "ACTION:DISPLAY", "TRIGGER:-PT24H", `DESCRIPTION:${text(`Check in for ${f.number}`)}`, "END:VALARM",
       "BEGIN:VALARM", "ACTION:DISPLAY", "TRIGGER:-PT3H", `DESCRIPTION:${text(`Head to the airport for ${f.number}`)}`, "END:VALARM",
       "END:VEVENT",
@@ -23,12 +23,12 @@ export const GET: APIRoute = ({ params }) => {
   }
   for (const [i, s] of t.stays.entries()) {
     ev.push(
-      "BEGIN:VEVENT", `UID:${t.code}-stay${i}@cesora-trip`, `DTSTAMP:${now}`, `DTSTART:${stamp(s.checkIn)}`, `DTEND:${stamp(s.checkOut)}`,
+      "BEGIN:VEVENT", `UID:${t.code}-stay${i}@sozora-trip`, `DTSTAMP:${now}`, `DTSTART:${stamp(s.checkIn)}`, `DTEND:${stamp(s.checkOut)}`,
       `SUMMARY:${text(`🏨 ${s.name}`)}`, `LOCATION:${text(s.address)}`, `DESCRIPTION:${text(`Confirmation: ${s.confirmation}`)}`, "END:VEVENT",
     );
   }
   const body = ["BEGIN:VCALENDAR", "VERSION:2.0", `PRODID:-//${TRIP.brand}//Trip//EN`, "CALSCALE:GREGORIAN", `X-WR-CALNAME:${text(`${TRIP.brand} trip`)}`, ...ev, "END:VCALENDAR"].join("\r\n");
   return new Response(body, {
-    headers: { "Content-Type": "text/calendar; charset=utf-8", "Content-Disposition": `attachment; filename="cesora-trip.ics"`, "Cache-Control": "private, no-store" },
+    headers: { "Content-Type": "text/calendar; charset=utf-8", "Content-Disposition": `attachment; filename="sozora-trip.ics"`, "Cache-Control": "private, no-store" },
   });
 };

@@ -1,7 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <!-- Placeholder Cesora mark: replace this file with the real logo (same name), any square SVG or PNG works. -->
-  <circle cx="32" cy="32" r="30" stroke="#C9A96E" stroke-width="1.5"/>
-  <circle cx="32" cy="32" r="25" stroke="#C9A96E" stroke-width="0.75" opacity=".5"/>
-  <path d="M41.5 22.5A13 13 0 1 0 41.5 41.5" stroke="#C9A96E" stroke-width="3" stroke-linecap="round"/>
-  <path d="M44 32l2.2-1.2L47.4 28.6l1.2 2.2L50.8 32l-2.2 1.2-1.2 2.2-1.2-2.2z" fill="#C9A96E"/>
-</svg>

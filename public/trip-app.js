@@ -1,4 +1,4 @@
-/* Cesora Travel — traveler page behavior. Plain JS, no build step. */
+/* SOZORA Travel — traveler page behavior. Plain JS, no build step. */
 (function () {
   "use strict";
   var DATA = JSON.parse(document.getElementById("trip-data").textContent);
@@ -117,12 +117,12 @@
       .then(function (r) { return r.json(); })
       .then(function (res) {
         if (res.error) throw new Error(res.error);
-        store("cesora:live:" + CODE + ":" + f.id, res);
+        store("sozora:live:" + CODE + ":" + f.id, res);
         render(f, res);
         if (manual) toast("Flight info updated");
       })
       .catch(function () {
-        var last = store("cesora:live:" + CODE + ":" + f.id);
+        var last = store("sozora:live:" + CODE + ":" + f.id);
         if (last) render(f, last);
         if (manual) toast("Couldn't check right now — try again soon");
       })
@@ -135,7 +135,7 @@
     });
   }
   /* show the last answer instantly, then refresh */
-  DATA.flights.forEach(function (f) { var last = store("cesora:live:" + CODE + ":" + f.id); if (last) render(f, last); });
+  DATA.flights.forEach(function (f) { var last = store("sozora:live:" + CODE + ":" + f.id); if (last) render(f, last); });
   checkAll();
   setInterval(function () { if (!document.hidden) checkAll(); }, 10 * 60 * 1000);
   document.addEventListener("visibilitychange", function () { if (!document.hidden) checkAll(); });
@@ -147,7 +147,7 @@
   });
 
   /* ---------- packing checklist ---------- */
-  var PK = "cesora:pack:" + CODE;
+  var PK = "sozora:pack:" + CODE;
   var pack = store(PK) || { checked: {}, custom: [] };
   var list = $("[data-checklist]");
   function allItems() {
@@ -214,7 +214,7 @@
     if (dbp) return dbp;
     dbp = new Promise(function (res, rej) {
       if (!window.indexedDB) return rej(new Error("no_idb"));
-      var r = indexedDB.open("cesora-trip", 1);
+      var r = indexedDB.open("sozora-trip", 1);
       r.onupgradeneeded = function () { r.result.createObjectStore("docs", { keyPath: "id" }); };
       r.onsuccess = function () { res(r.result); };
       r.onerror = function () { rej(r.error); };

@@ -15,7 +15,7 @@ For documentation and support, check out:
 - [Community on Discord](https://discord.gg/n6TBrSnYTp)
 ---
 
-## Cesora Travel — traveler itinerary app
+## SOZORA Travel — traveler itinerary app
 
 Each traveler gets a private page: `https://<this site>/trip/<their code>`. Codes are in `src/lib/trip.ts`.
 Anyone who loses their link can go to `/trip` and type their code.
@@ -36,5 +36,5 @@ shared by everyone on the same flight. Results are cached in the Wix Data collec
 **Documents** stay on the traveler's own phone (browser storage), so passport photos are never sent anywhere.
 They're found again by opening the same link on the same phone.
 
-**Branding:** replace `public/cesora-logo.svg` with the real logo (same file name) and adjust the colors at the top of
+**Branding:** replace `public/sozora-logo.svg` (placeholder) with the real SOZORA logo (same file name) and adjust the colors at the top of
 `src/components/TripStyles.astro`.

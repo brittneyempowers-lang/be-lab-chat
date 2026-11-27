@@ -1,8 +1,8 @@
 {
-  "name": "Cesora Travel",
-  "short_name": "Cesora",
+  "name": "SOZORA Travel",
+  "short_name": "SOZORA",
   "display": "standalone",
-  "background_color": "#0D1226",
-  "theme_color": "#0D1226",
-  "icons": [{ "src": "/cesora-logo.svg", "sizes": "any", "type": "image/svg+xml" }]
+  "background_color": "#07061A",
+  "theme_color": "#07061A",
+  "icons": [{ "src": "/sozora-logo.svg", "sizes": "any", "type": "image/svg+xml" }]
 }

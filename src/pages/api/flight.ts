@@ -85,7 +85,7 @@ async function writeCache(key: string, live: Live): Promise<void> {
 
 async function lookUp(f: Flight): Promise<Live> {
   const prompt = [
-    `Find the current live status of flight ${f.number} (${f.airline}) from ${f.from.code} to ${f.to.code}, scheduled to depart on ${localDate(f.depart)}.`,
+    `Find the current live status of flight ${f.number} (${f.airline}) from ${f.from.code} (${f.from.name}) to ${f.to.code} (${f.to.name}), scheduled to depart on ${localDate(f.depart)}.`,
     `Scheduled departure ${f.depart.slice(11, 16)} local, scheduled arrival ${f.arrive.slice(11, 16)} local on ${localDate(f.arrive)}.`,
     "Search Google Flights, the airline's flight status page, FlightAware or FlightStats. Use only information for this exact flight and date.",
     "Reply with JSON only, no other words, in this shape:",
