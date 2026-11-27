@@ -1,0 +1,355 @@
+---
+import TripStyles from "../../../components/TripStyles.astro";
+import { TRIP, findTraveler } from "../../../lib/trip";
+import { clock, day, duration, googleFlightLink, mapLink, nights, telLink } from "../../../lib/tripFormat";
+
+const traveler = findTraveler(Astro.params.code);
+Astro.response.headers.set("Cache-Control", "private, no-store");
+Astro.response.headers.set("X-Robots-Tag", "noindex, nofollow");
+if (!traveler) return Astro.redirect("/trip?missing=1");
+
+const flights = [...traveler.flights].sort((a, b) => Date.parse(a.depart) - Date.parse(b.depart));
+const stays = [...traveler.stays].sort((a, b) => Date.parse(a.checkIn) - Date.parse(b.checkIn));
+const now = Date.now();
+const next = flights.find((f) => Date.parse(f.arrive) + 3 * 3600_000 > now) || null;
+const bagsFlight = next || flights[0] || null;
+const firstStay = stays.find((s) => Date.parse(s.checkOut) > now) || stays[0] || null;
+
+const pageTitle = `${traveler.firstName}'s Trip · ${TRIP.brand}`;
+const clientData = {
+  code: traveler.code,
+  flights: flights.map((f) => ({ id: f.id, number: f.number, depart: f.depart, arrive: f.arrive, sample: !!f.sample })),
+  packing: TRIP.packing,
+};
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#0D1226" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Cesora Trip" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="manifest" href="/trip.webmanifest" />
+    <link rel="icon" href="/cesora-logo.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/cesora-logo.svg" />
+    <title>{pageTitle}</title>
+    <TripStyles />
+    <style is:global>
+      body { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+      .hero {
+        background: radial-gradient(120% 90% at 100% 0%, #2a2350 0%, transparent 55%), linear-gradient(160deg, #0d1226 0%, #161d3d 100%);
+        color: #f3eee4; padding: calc(18px + env(safe-area-inset-top)) 0 64px; border-radius: 0 0 28px 28px;
+      }
+      .brandbar { display: flex; align-items: center; gap: 10px; }
+      .brandbar img { width: 34px; height: 34px; }
+      .brandbar .name { font-size: 22px; letter-spacing: .22em; text-transform: uppercase; color: #d4b57a; }
+      .hero h1 { font-size: 38px; line-height: 1.05; margin: 26px 0 6px; font-weight: 600; }
+      .hero p { margin: 0; color: #cfc9d9; }
+      .hero .eyebrow { color: #d4b57a; }
+      main { margin-top: -40px; display: grid; gap: 14px; }
+      section[data-tab] { display: grid; gap: 14px; }
+      section[data-tab][hidden] { display: none; }
+      h2 { font-size: 26px; margin: 10px 2px 0; }
+      section[data-tab] > h2:first-child { margin: 46px 4px -2px; }
+      h3 { margin: 0; font-size: 16px; }
+
+      .count { display: flex; gap: 10px; margin-top: 14px; }
+      .count div { flex: 1; background: var(--surface-2); border-radius: 12px; padding: 10px 6px; text-align: center; }
+      .count b { display: block; font-size: 24px; font-family: "Cormorant Garamond", Georgia, serif; }
+      .count span { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .1em; }
+
+      .route { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; margin: 14px 0 4px; }
+      .route .code { font-size: 40px; line-height: 1; font-family: "Cormorant Garamond", Georgia, serif; font-weight: 600; }
+      .route .right { text-align: right; }
+      .route .mid { text-align: center; color: var(--gold); font-size: 12px; }
+      .route .mid svg { display: block; margin: 0 auto 2px; }
+      .times { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+      .times .right { text-align: right; }
+      .t { font-size: 20px; font-weight: 600; }
+      .t s, .cell .v s { display: block; color: var(--muted); font-weight: 400; font-size: 13px; }
+      .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin-top: 14px; }
+      .cell { background: var(--surface-2); border-radius: 12px; padding: 10px 12px; min-width: 0; }
+      .cell .k { font-size: 11px; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); }
+      .cell .v { font-weight: 600; font-size: 16px; overflow-wrap: anywhere; }
+      .copy { border: 0; background: none; padding: 0; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; text-align: left; }
+      .copy small { color: var(--gold); font-weight: 500; font-size: 11px; }
+
+      .pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--surface-2); color: var(--muted); }
+      .pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+      .pill.ok { background: var(--ok-soft); color: var(--ok); }
+      .pill.warn { background: var(--warn-soft); color: var(--warn); }
+      .pill.bad { background: var(--bad-soft); color: var(--bad); }
+      .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+      .live-note { font-size: 13px; margin-top: 10px; }
+      .live-note a { color: var(--gold); }
+      .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+
+      .bags { display: grid; gap: 10px; margin-top: 12px; }
+      .bag { display: grid; grid-template-columns: 40px 1fr; gap: 12px; align-items: start; }
+      .bag .ico { width: 40px; height: 40px; border-radius: 12px; background: var(--gold-soft); color: var(--gold); display: grid; place-items: center; }
+
+      .check { display: flex; gap: 12px; align-items: flex-start; padding: 10px 2px; border-top: 1px solid var(--line); cursor: pointer; }
+      .check:first-of-type { border-top: 0; }
+      .check input { appearance: none; flex: none; width: 22px; height: 22px; border-radius: 7px; border: 1.5px solid var(--gold); margin: 1px 0 0; display: grid; place-items: center; cursor: pointer; }
+      .check input:checked { background: var(--gold); }
+      .check input:checked::after { content: ""; width: 10px; height: 6px; border: 2px solid var(--navy); border-top: 0; border-right: 0; transform: rotate(-45deg) translate(1px, -1px); }
+      .check input:checked + span { color: var(--muted); text-decoration: line-through; }
+      .check .x { margin-left: auto; border: 0; background: none; color: var(--muted); cursor: pointer; padding: 0 4px; font-size: 18px; line-height: 1; }
+      .bar { height: 8px; border-radius: 99px; background: var(--surface-2); overflow: hidden; margin-top: 10px; }
+      .bar i { display: block; height: 100%; width: 0; background: var(--gold); transition: width .3s; }
+      .add { display: flex; gap: 8px; margin-top: 10px; }
+
+      .drop { display: block; border: 1.5px dashed var(--gold); border-radius: 16px; padding: 22px 16px; text-align: center; cursor: pointer; background: var(--gold-soft); }
+      .doc { display: grid; grid-template-columns: 44px 1fr auto; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+      .doc:first-child { border-top: 0; }
+      .thumb { width: 44px; height: 44px; border-radius: 10px; background: var(--surface-2); object-fit: cover; display: grid; place-items: center; color: var(--gold); font-size: 11px; font-weight: 700; overflow: hidden; }
+      .doc .name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .doc .meta { font-size: 12px; color: var(--muted); }
+      .doc .btns { display: flex; gap: 4px; }
+      .iconbtn { width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); display: grid; place-items: center; cursor: pointer; text-decoration: none; }
+
+      .tabs {
+        position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; background: color-mix(in srgb, var(--surface) 92%, transparent);
+        backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom);
+      }
+      .tabs .wrap { display: grid; grid-template-columns: repeat(5, 1fr); padding: 0 4px; }
+      .tabs button { border: 0; background: none; padding: 9px 0 10px; display: grid; justify-items: center; gap: 3px; font-size: 11px; color: var(--muted); cursor: pointer; min-height: 60px; }
+      .tabs button[aria-selected="true"] { color: var(--gold); font-weight: 600; }
+      .tabs svg { width: 22px; height: 22px; }
+      .toast { position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 999px; font-size: 14px; opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 9; }
+      .toast.show { opacity: 1; }
+      .empty { text-align: center; padding: 26px 18px; }
+      ul.plain { margin: 8px 0 0; padding-left: 18px; }
+      footer { text-align: center; font-size: 12px; color: var(--muted); padding: 22px 16px 8px; }
+    </style>
+  </head>
+  <body>
+    <header class="hero">
+      <div class="wrap">
+        <div class="brandbar">
+          <img src="/cesora-logo.svg" alt="" />
+          <span class="name serif">{TRIP.brand}</span>
+        </div>
+        <div class="eyebrow" style="margin-top:28px">{TRIP.destination}</div>
+        <h1 class="serif">Welcome, {traveler.firstName}.</h1>
+        <p>{TRIP.title}</p>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <!-- ============ HOME ============ -->
+      <section data-tab="home">
+        {next ? (
+          <article class="card">
+            <div class="row">
+              <span class="eyebrow">Next flight · {next.label}</span>
+              <span class="pill" data-pill={next.id}>{next.sample ? "Sample" : "Scheduled"}</span>
+            </div>
+            <div class="route">
+              <div><div class="code">{next.from.code}</div><div class="muted">{next.from.city}</div></div>
+              <div class="mid">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z" transform="rotate(90 12 12)"/></svg>
+                {duration(next.depart, next.arrive)}
+              </div>
+              <div class="right"><div class="code">{next.to.code}</div><div class="muted">{next.to.city}</div></div>
+            </div>
+            <div class="count" data-countdown={next.depart} aria-live="polite">
+              <div><b data-u="d">–</b><span>days</span></div>
+              <div><b data-u="h">–</b><span>hours</span></div>
+              <div><b data-u="m">–</b><span>min</span></div>
+            </div>
+            <div class="grid">
+              <div class="cell"><div class="k">Departs</div><div class="v" data-live={`${next.id}:dep`}>{clock(next.depart)}</div><div class="muted" style="font-size:12px">{day(next.depart)}</div></div>
+              <div class="cell"><div class="k">Lands</div><div class="v" data-live={`${next.id}:arr`}>{clock(next.arrive)}</div><div class="muted" style="font-size:12px">{day(next.arrive)} · local</div></div>
+              <div class="cell"><div class="k">Gate</div><div class="v" data-live={`${next.id}:gate`}>—</div></div>
+              <div class="cell"><div class="k">Confirmation</div><div class="v"><button class="copy" data-copy={next.confirmation}>{next.confirmation} <small>COPY</small></button></div></div>
+            </div>
+            <p class="live-note muted" data-note={next.id}></p>
+          </article>
+        ) : (
+          <article class="card empty">
+            <div class="eyebrow">Flights</div>
+            <p>Your flight details will show up here as soon as they're booked.</p>
+          </article>
+        )}
+
+        {firstStay && (
+          <article class="card">
+            <span class="eyebrow">Where you're staying</span>
+            <h3 class="serif" style="font-size:24px;margin-top:6px">{firstStay.name}</h3>
+            <p class="muted" style="margin:2px 0 0">{firstStay.address}</p>
+            <div class="grid">
+              <div class="cell"><div class="k">Check-in</div><div class="v">{clock(firstStay.checkIn)}</div><div class="muted" style="font-size:12px">{day(firstStay.checkIn)}</div></div>
+              <div class="cell"><div class="k">Check-out</div><div class="v">{clock(firstStay.checkOut)}</div><div class="muted" style="font-size:12px">{day(firstStay.checkOut)}</div></div>
+            </div>
+            <div class="actions">
+              <a class="btn gold" href={mapLink(firstStay.address)} target="_blank" rel="noopener">Directions</a>
+              <button class="btn" data-goto="stay">All details</button>
+            </div>
+          </article>
+        )}
+
+        <article class="card">
+          <div class="row"><span class="eyebrow">Packing</span><span class="muted" data-pack-count></span></div>
+          <div class="bar"><i data-pack-bar></i></div>
+          <div class="actions"><button class="btn" data-goto="pack">Open my checklist</button></div>
+        </article>
+
+        {traveler.notes && traveler.notes.length > 0 && (
+          <article class="card"><span class="eyebrow">Notes for you</span><ul class="plain">{traveler.notes.map((n) => <li>{n}</li>)}</ul></article>
+        )}
+
+        <article class="card">
+          <span class="eyebrow">Need help?</span>
+          {TRIP.contacts.map((c) => (
+            <div class="row" style="margin-top:10px">
+              <div><b>{c.name}</b><div class="muted" style="font-size:13px">{c.role}</div></div>
+              <div class="actions" style="margin:0">
+                {c.phone && <a class="btn" href={telLink(c.phone)}>Call</a>}
+                {c.phone && <a class="btn" href={"sms:" + c.phone.replace(/[^\d+]/g, "")}>Text</a>}
+                {c.email && <a class="btn" href={"mailto:" + c.email}>Email</a>}
+              </div>
+            </div>
+          ))}
+        </article>
+        <p class="muted" style="font-size:13px;text-align:center;margin:4px 0 0">Tip: tap Share, then <b>Add to Home Screen</b>, to keep this trip one tap away.</p>
+      </section>
+
+      <!-- ============ FLIGHTS ============ -->
+      <section data-tab="flights" hidden>
+        <h2 class="serif">Your flights</h2>
+        {flights.length === 0 && <article class="card empty"><p>No flights yet. They'll appear here once booked.</p></article>}
+        {flights.map((f) => (
+          <article class="card">
+            <div class="row">
+              <span class="eyebrow">{f.label} · {day(f.depart)}</span>
+              <span class="pill" data-pill={f.id}>{f.sample ? "Sample" : "Scheduled"}</span>
+            </div>
+            <div class="route">
+              <div><div class="code">{f.from.code}</div><div class="muted">{f.from.city}</div></div>
+              <div class="mid">{f.airline}<br /><b>{f.number}</b></div>
+              <div class="right"><div class="code">{f.to.code}</div><div class="muted">{f.to.city}</div></div>
+            </div>
+            <div class="times" style="margin-top:10px">
+              <div><div class="muted" style="font-size:12px">Departs</div><div class="t" data-live={`${f.id}:dep`}>{clock(f.depart)}</div></div>
+              <div class="right"><div class="muted" style="font-size:12px">Lands (local)</div><div class="t" data-live={`${f.id}:arr`}>{clock(f.arrive)}</div></div>
+            </div>
+            <div class="grid">
+              <div class="cell"><div class="k">Confirmation</div><div class="v"><button class="copy" data-copy={f.confirmation}>{f.confirmation} <small>COPY</small></button></div></div>
+              <div class="cell"><div class="k">Terminal</div><div class="v" data-live={`${f.id}:term`}>{f.terminal || "—"}</div></div>
+              <div class="cell"><div class="k">Gate</div><div class="v" data-live={`${f.id}:gate`}>—</div></div>
+              <div class="cell"><div class="k">Seat</div><div class="v">{f.seat || "—"}</div></div>
+              <div class="cell"><div class="k">Cabin</div><div class="v">{f.cabin || "—"}</div></div>
+              <div class="cell"><div class="k">Bag claim</div><div class="v" data-live={`${f.id}:bag`}>—</div></div>
+            </div>
+            <p class="live-note muted" data-note={f.id}></p>
+            <div class="actions">
+              <button class="btn" data-refresh={f.id}>Check for updates</button>
+              <a class="btn" href={googleFlightLink(f.number, f.depart)} target="_blank" rel="noopener">See on Google</a>
+            </div>
+            <details style="margin-top:14px">
+              <summary style="cursor:pointer;color:var(--gold);font-weight:500">What's included with this ticket</summary>
+              <ul class="plain">
+                <li>{f.bags.personal}</li>
+                <li>{f.bags.carryOn}</li>
+                <li>Checked: {f.bags.checked}</li>
+                {f.bags.note && <li class="muted">{f.bags.note}</li>}
+              </ul>
+            </details>
+          </article>
+        ))}
+        {flights.length > 0 && (
+          <a class="btn" style="justify-self:center" href={`/trip/${traveler.code}/calendar.ics`}>Add my trip to my calendar</a>
+        )}
+      </section>
+
+      <!-- ============ STAY ============ -->
+      <section data-tab="stay" hidden>
+        <h2 class="serif">Where you're staying</h2>
+        {stays.length === 0 && <article class="card empty"><p>Lodging details are coming soon.</p></article>}
+        {stays.map((s) => (
+          <article class="card">
+            <span class="eyebrow">{nights(s.checkIn, s.checkOut)} night{nights(s.checkIn, s.checkOut) === 1 ? "" : "s"}</span>
+            <h3 class="serif" style="font-size:26px;margin-top:4px">{s.name}</h3>
+            <p class="muted" style="margin:2px 0 0">{s.address}</p>
+            <div class="grid">
+              <div class="cell"><div class="k">Check-in</div><div class="v">{clock(s.checkIn)}</div><div class="muted" style="font-size:12px">{day(s.checkIn)}</div></div>
+              <div class="cell"><div class="k">Check-out</div><div class="v">{clock(s.checkOut)}</div><div class="muted" style="font-size:12px">{day(s.checkOut)}</div></div>
+              <div class="cell"><div class="k">Confirmation</div><div class="v"><button class="copy" data-copy={s.confirmation}>{s.confirmation} <small>COPY</small></button></div></div>
+              {s.room && <div class="cell"><div class="k">Room</div><div class="v">{s.room}</div></div>}
+              {s.wifi && <div class="cell"><div class="k">Wi-Fi</div><div class="v"><button class="copy" data-copy={s.wifi}>{s.wifi} <small>COPY</small></button></div></div>}
+            </div>
+            {s.notes && <p class="muted" style="margin:12px 0 0">{s.notes}</p>}
+            <div class="actions">
+              <a class="btn gold" href={mapLink(s.address)} target="_blank" rel="noopener">Directions</a>
+              {s.phone && <a class="btn" href={telLink(s.phone)}>Call the front desk</a>}
+              <button class="btn" data-copy={s.address}>Copy address</button>
+            </div>
+          </article>
+        ))}
+      </section>
+
+      <!-- ============ PACK ============ -->
+      <section data-tab="pack" hidden>
+        <h2 class="serif">Pack &amp; prep</h2>
+        {bagsFlight && (
+          <article class="card">
+            <span class="eyebrow">Included with your ticket</span>
+            <div class="bags">
+              <div class="bag"><div class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="8" width="14" height="12" rx="3"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg></div><div><b>Personal item</b><div class="muted">{bagsFlight.bags.personal}</div></div></div>
+              <div class="bag"><div class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="6" y="6" width="12" height="14" rx="2"/><path d="M10 6V3h4v3M9 22v-2M15 22v-2"/></svg></div><div><b>Carry-on</b><div class="muted">{bagsFlight.bags.carryOn}</div></div></div>
+              <div class="bag"><div class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M9 5V2h6v3M12 9v8"/></svg></div><div><b>Checked bag</b><div class="muted">{bagsFlight.bags.checked}</div></div></div>
+              {bagsFlight.bags.note && <p class="muted" style="margin:0;font-size:13px">{bagsFlight.bags.note}</p>}
+            </div>
+          </article>
+        )}
+        <article class="card">
+          <div class="row"><span class="eyebrow">My checklist</span><span class="muted" data-pack-count></span></div>
+          <div class="bar"><i data-pack-bar></i></div>
+          <div data-checklist style="margin-top:8px"></div>
+          <form class="add" data-add-item>
+            <input type="text" maxlength="80" placeholder="Add something to pack…" aria-label="Add something to pack" />
+            <button class="btn gold" type="submit">Add</button>
+          </form>
+          <div class="actions"><button class="btn" data-reset-pack type="button">Uncheck everything</button></div>
+        </article>
+      </section>
+
+      <!-- ============ DOCS ============ -->
+      <section data-tab="docs" hidden>
+        <h2 class="serif">My documents</h2>
+        <article class="card">
+          <label class="drop" for="file">
+            <div class="serif" style="font-size:20px">Add a photo or file</div>
+            <div class="muted" style="font-size:13px">Boarding passes, ID, receipts, tickets. PDF or images, up to 15 MB each.</div>
+          </label>
+          <input id="file" type="file" accept="image/*,application/pdf" multiple hidden />
+          <p class="muted" style="font-size:12px;margin:10px 0 0">Saved privately on this phone only — nothing is uploaded to anyone. Open this same link on this same device to find them again.</p>
+        </article>
+        <article class="card"><div data-docs></div></article>
+      </section>
+
+      <footer>
+        <img src="/cesora-logo.svg" alt="" width="22" height="22" style="vertical-align:middle;opacity:.8" />
+        &nbsp;Curated by {TRIP.brand} · this link is just for you, please don't share it
+      </footer>
+    </main>
+
+    <nav class="tabs" aria-label="Trip sections">
+      <div class="wrap" role="tablist">
+        <button role="tab" data-tab-btn="home" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Today</button>
+        <button role="tab" data-tab-btn="flights" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 16l20-6-2-3-8 2-5-6H5l3 7-4 1-2-2H1z"/><path d="M3 21h18"/></svg>Flights</button>
+        <button role="tab" data-tab-btn="stay" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 20V7M3 13h18v7M21 13a4 4 0 0 0-4-4h-6v4"/><circle cx="7" cy="10.5" r="2"/></svg>Stay</button>
+        <button role="tab" data-tab-btn="pack" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="7" width="14" height="14" rx="3"/><path d="M9 7V5a3 3 0 0 1 6 0v2M9 14l2 2 4-4"/></svg>Pack</button>
+        <button role="tab" data-tab-btn="docs" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>Docs</button>
+      </div>
+    </nav>
+    <div class="toast" role="status" aria-live="polite"></div>
+
+    <script type="application/json" id="trip-data" set:html={JSON.stringify(clientData).replace(/</g, "\\u003c")}></script>
+    <script is:inline src="/trip-app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,78 @@
+---
+---
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+<style is:global>
+  /* Cesora palette — swap these for the official brand colors */
+  :root {
+    --bg: #f6f1e8;
+    --surface: #fffdf8;
+    --surface-2: #efe7d8;
+    --ink: #1a1f33;
+    --muted: #6b6a73;
+    --line: #e2d8c5;
+    --gold: #a8833f;
+    --gold-soft: #f1e5cc;
+    --navy: #0d1226;
+    --ok: #2f7a55;
+    --ok-soft: #e1f0e7;
+    --warn: #a4641a;
+    --warn-soft: #f8e9d2;
+    --bad: #a3343a;
+    --bad-soft: #f7dfe0;
+    --shadow: 0 1px 2px rgba(26, 31, 51, .05), 0 8px 24px rgba(26, 31, 51, .06);
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0d1226;
+      --surface: #151b33;
+      --surface-2: #1d2442;
+      --ink: #f3eee4;
+      --muted: #a6a3b3;
+      --line: #2a3256;
+      --gold: #d4b57a;
+      --gold-soft: #2d2a2b;
+      --navy: #0a0e1e;
+      --ok: #7ccaa0;
+      --ok-soft: #173329;
+      --warn: #e6b36a;
+      --warn-soft: #3a2c17;
+      --bad: #ee8c91;
+      --bad-soft: #3d1d22;
+      --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 10px 30px rgba(0, 0, 0, .25);
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0d1226; --surface: #151b33; --surface-2: #1d2442; --ink: #f3eee4; --muted: #a6a3b3; --line: #2a3256;
+    --gold: #d4b57a; --gold-soft: #2d2a2b; --navy: #0a0e1e; --ok: #7ccaa0; --ok-soft: #173329; --warn: #e6b36a;
+    --warn-soft: #3a2c17; --bad: #ee8c91; --bad-soft: #3d1d22; --shadow: 0 1px 2px rgba(0,0,0,.3), 0 10px 30px rgba(0,0,0,.25);
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 15px/1.5 Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: inherit; }
+  button { font: inherit; color: inherit; }
+  .serif { font-family: "Cormorant Garamond", Georgia, serif; font-weight: 600; letter-spacing: .01em; }
+  .eyebrow { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--gold); font-weight: 600; }
+  .muted { color: var(--muted); }
+  .wrap { max-width: 640px; margin: 0 auto; padding: 0 16px; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 18px; box-shadow: var(--shadow); }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px;
+    border-radius: 999px; border: 1px solid var(--line); background: var(--surface); cursor: pointer; text-decoration: none; font-weight: 500;
+  }
+  .btn.gold { background: var(--gold); border-color: var(--gold); color: var(--navy); }
+  .btn:focus-visible, input:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  input[type="text"], input[type="search"] {
+    width: 100%; min-height: 46px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line);
+    background: var(--surface); color: var(--ink); font: inherit;
+  }
+</style>
